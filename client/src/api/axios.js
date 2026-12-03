@@ -8,6 +8,8 @@ import {
 // These register their endpoints before the adapter starts.
 import '../features/auth/mocks'
 
+import '../features/search/mocks'
+
 const API_BASE_URL = import.meta.env.VITE_API_URL
 
 export const TOKEN_KEY = 'skybook_token'

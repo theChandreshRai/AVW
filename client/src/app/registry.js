@@ -1,6 +1,7 @@
 
 import HomePage from '../pages/HomePage'
 import authFeature from '../features/auth'
+import searchFeature from '../features/search'
 
 const homeFeature = {
   id: 'home',
@@ -28,6 +29,7 @@ const homeFeature = {
 const featureRegistry = [
   homeFeature,
   authFeature,
+  searchFeature,
 ]
 
 export default featureRegistry
