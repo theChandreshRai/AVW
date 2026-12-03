@@ -1,0 +1,45 @@
+CREATE TABLE IF NOT EXISTS users (
+  id BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'PASSENGER' CHECK(role IN ('PASSENGER','ADMIN'))
+);
+CREATE TABLE IF NOT EXISTS airports (
+  id BIGSERIAL PRIMARY KEY,code CHAR(3) NOT NULL UNIQUE,name TEXT NOT NULL,city TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS airlines (
+  id BIGSERIAL PRIMARY KEY,code CHAR(3) NOT NULL UNIQUE,name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS routes (
+  id BIGSERIAL PRIMARY KEY,origin_id BIGINT NOT NULL REFERENCES airports(id),
+  destination_id BIGINT NOT NULL REFERENCES airports(id),UNIQUE(origin_id,destination_id),CHECK(origin_id<>destination_id)
+);
+CREATE TABLE IF NOT EXISTS flights (
+  id BIGSERIAL PRIMARY KEY,route_id BIGINT NOT NULL REFERENCES routes(id),airline_id BIGINT NOT NULL REFERENCES airlines(id),
+  flight_no TEXT NOT NULL,departure_time TIMESTAMPTZ NOT NULL,arrival_time TIMESTAMPTZ NOT NULL,
+  stops INT NOT NULL DEFAULT 0,via CHAR(3),economy_fare INT NOT NULL CHECK(economy_fare>0),
+  business_fare INT NOT NULL CHECK(business_fare>0),status TEXT NOT NULL DEFAULT 'ACTIVE'
+    CHECK(status IN ('ACTIVE','CANCELLED')),CHECK(arrival_time>departure_time)
+);
+CREATE INDEX IF NOT EXISTS flights_departure_idx ON flights(departure_time);
+CREATE TABLE IF NOT EXISTS bookings (
+  id BIGSERIAL PRIMARY KEY,pnr CHAR(6) NOT NULL UNIQUE,user_id BIGINT NOT NULL REFERENCES users(id),
+  flight_id BIGINT NOT NULL REFERENCES flights(id),cabin TEXT NOT NULL CHECK(cabin IN ('ECONOMY','BUSINESS')),
+  status TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK(status IN ('CONFIRMED','CANCELLED_BY_PASSENGER','CANCELLED_BY_AIRLINE')),
+  refund_status TEXT NOT NULL DEFAULT 'NONE' CHECK(refund_status IN ('NONE','PENDING','REFUNDED')),
+  base_fare INT NOT NULL,taxes INT NOT NULL,total INT NOT NULL,contact JSONB NOT NULL,
+  booked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS booking_seats (
+  id BIGSERIAL PRIMARY KEY,booking_id BIGINT NOT NULL REFERENCES bookings(id),
+  flight_id BIGINT NOT NULL REFERENCES flights(id),seat_no TEXT NOT NULL,
+  first_name TEXT NOT NULL,last_name TEXT NOT NULL,age INT NOT NULL CHECK(age BETWEEN 0 AND 120),
+  gender TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'CONFIRMED' CHECK(status IN ('CONFIRMED','CANCELLED'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_confirmed_seat ON booking_seats(flight_id,seat_no) WHERE status='CONFIRMED';
+CREATE TABLE IF NOT EXISTS payments (
+  id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id),order_id TEXT NOT NULL UNIQUE,
+  payment_id TEXT UNIQUE,booking_id BIGINT UNIQUE REFERENCES bookings(id),draft JSONB NOT NULL,
+  amount_paise INT NOT NULL,status TEXT NOT NULL DEFAULT 'CREATED'
+    CHECK(status IN ('CREATED','VERIFIED','REFUND_PENDING')),
+  refund_status TEXT NOT NULL DEFAULT 'NONE' CHECK(refund_status IN ('NONE','PENDING','REFUNDED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
