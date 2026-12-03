@@ -1,0 +1,30 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import { errorHandler } from './middleware/errors.js';
+import authRoutes from './routes/auth.routes.js';
+import airportRoutes from './routes/airports.routes.js';
+import searchRoutes from './routes/search.routes.js';
+import seatRoutes from './routes/seats.routes.js';
+import paymentRoutes from './routes/payments.routes.js';
+import bookingRoutes from './routes/bookings.routes.js';
+import pnrRoutes from './routes/pnr.routes.js';
+import ticketRoutes from './routes/tickets.routes.js';
+import adminReadRoutes from './routes/adminRead.routes.js';
+import adminWriteRoutes from './routes/adminWrite.routes.js';
+
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+app.use(express.json());
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/auth', authRoutes);
+app.use('/api/airports', airportRoutes);
+app.use('/api/flights', searchRoutes, seatRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/bookings', pnrRoutes, ticketRoutes, bookingRoutes);
+app.use('/api/admin', adminReadRoutes, adminWriteRoutes);
+// A surprise feature gets its own router and one mount line above.
+app.use((_req, _res, next) => next({ status: 404, code: 'NOT_FOUND', message: 'Not found.' }));
+app.use(errorHandler);
+app.listen(Number(process.env.PORT) || 5000, () => console.log(`SkyBook API on ${process.env.PORT || 5000}`));
